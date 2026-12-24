@@ -1,0 +1,21 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { glofPeakM3s, waveArrivalMin } from '../web/js/model.js';
+const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
+const data = JSON.parse(fs.readFileSync(path.join(root, 'web/data/study.json'), 'utf8'));
+
+test('5 GLOF lake classes', () => assert.equal(data.lakes.length, 5));
+test('25 Mm3 @ 30m exceeds 5,000 m3/s', () => assert.ok(glofPeakM3s(25e6, 30) > 5000));
+test('larger volume increases peak discharge', () => assert.ok(glofPeakM3s(60e6, 30) > glofPeakM3s(10e6, 30)));
+test('taller moraine sharply increases peak flow', () => assert.ok(glofPeakM3s(25e6, 50) > 1.8 * glofPeakM3s(25e6, 30)));
+test('30 km @ 7.5 m/s arrives in ~66.7 min', () => assert.ok(Math.abs(waveArrivalMin(30, 7.5) - 66.67) < 0.1));
+test('doubling distance doubles arrival time', () => assert.ok(Math.abs(waveArrivalMin(60) / waveArrivalMin(30) - 2) < 1e-9));
+test('faster wave shortens warning clock', () => assert.ok(waveArrivalMin(30, 12) < waveArrivalMin(30, 6)));
+test('zero volume yields zero discharge', () => assert.equal(glofPeakM3s(0, 30), 0));
+test('zero distance yields zero arrival time', () => assert.equal(waveArrivalMin(0, 7.5), 0));
+test('lakes sorted ascending by volume', () => { for(let i=0;i<4;i++) assert.ok(data.lakes[i].vol_m3 < data.lakes[i+1].vol_m3); });
+test('100 Mm3 @ 50m exceeds 15,000 m3/s', () => assert.ok(glofPeakM3s(100e6, 50) > 15000));
+test('all h_m positive', () => data.lakes.forEach(l => assert.ok(l.h_m > 0)));

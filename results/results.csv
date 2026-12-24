@@ -1,0 +1,6 @@
+lake,vol_mm3,h_m,peak_m3s
+small,2,20,1800
+med,10,25,3816
+large,25,30,6269
+huge,60,40,11596
+extreme,100,50,17779

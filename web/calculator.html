@@ -1,0 +1,64 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>Calculator · GLOF Moraine-Dam Wave Clock</title>
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero" style="padding-bottom:0">
+  <div class="kicker">Interactive Lab · #341 · Extreme earth & weird hydrology</div>
+  <h1>Dial glacial lake volume, breach height & town distance</h1>
+</section>
+<div class="calc">
+  <aside class="card side">
+<div class="ctl"><label>Lake volume (Mm³) <span class="v" id="l-v"></span></label><input id="r-v" type="range" min="1" max="100" step="1" value="25"></div>
+<div class="ctl"><label>Moraine height h (m) <span class="v" id="l-h"></span></label><input id="r-h" type="range" min="10" max="60" step="5" value="30"></div>
+<div class="ctl"><label>Town distance (km) <span class="v" id="l-d"></span></label><input id="r-d" type="range" min="5" max="80" step="5" value="30"></div></aside>
+  <section>
+    <div class="kpis" id="ck" style="margin-bottom:16px"></div>
+    <div class="card panel">
+      <h3 id="cc-title">Peak outflow (m³/s) & valley warning window (min)</h3>
+      <div id="cc"></div>
+    </div>
+  </section>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { glofPeakM3s, waveArrivalMin } from './js/model.js';
+renderChrome({ brandMain: "Ice Lake Breach Math", brandSub: "Walder\u2013O'Connor Peak Discharge", repo: "https://github.com/sanh2o/glacial-lake-outburst-glof-wave-clock", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'calc', footerHtml: '<span>Zero-LLM browser math</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rv=document.getElementById('r-v'), rh=document.getElementById('r-h'), rd=document.getElementById('r-d');
+function render(){
+  const v=+rv.value, h=+rh.value, d=+rd.value;
+  document.getElementById('l-v').textContent=`${v} Mm³`;
+  document.getElementById('l-h').textContent=`${h} m`;
+  document.getElementById('l-d').textContent=`${d} km`;
+  const q=glofPeakM3s(v*1e6,h), min=waveArrivalMin(d,7.5);
+  document.getElementById('ck').innerHTML=`<div class="kpi warn"><b>${q.toFixed(0)}</b><span>Peak flow (m³/s)</span></div><div class="kpi warn"><b>${min.toFixed(0)} min</b><span>Arrival @ 7.5 m/s</span></div><div class="kpi"><b>${(q/800).toFixed(1)}×</b><span>vs. 800 m³/s river</span></div><div class="kpi"><b>${(waveArrivalMin(d,11)).toFixed(0)} min</b><span>Fast surge (11 m/s)</span></div>`;
+  const host=clear(document.getElementById('cc')),W=560,H=195,xs=[5,15,25,40,60,80,100],ys=xs.map(x=>glofPeakM3s(x*1e6,h));
+  const mx=Math.max(...ys)*1.15, sx=scale(5,100,56,W-30), sy=scale(0,mx,155,20);
+  const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},host);
+  ticks(mx,4).forEach(t=>{svg('line',{x1:56,x2:W-30,y1:sy(t),y2:sy(t),stroke:COL.line},g);text(g,50,sy(t)+4,`${(t/1000).toFixed(1)}k`,{'text-anchor':'end','font-size':10});});
+  const path=xs.map((x,i)=>`${i?'L':'M'}${sx(x).toFixed(1)},${sy(ys[i]).toFixed(1)}`).join(' ');
+  svg('path',{d:path,fill:'none',stroke:COL.terra,'stroke-width':2.5},g);
+  svg('circle',{cx:sx(v),cy:sy(q),r:6,fill:COL.teal,stroke:'#fff','stroke-width':1.5},g);
+  [5,25,50,75,100].forEach(x=>text(g,sx(x),172,`${x}Mm³`,{'text-anchor':'middle','font-size':9.5}));
+}
+[rv,rh,rd].forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render);});
+render();
+;(() => {
+  const sync = () => {
+    const qs = new URLSearchParams();
+    document.querySelectorAll('input[type="range"],select').forEach((el, i) => qs.set(el.id || `p${i}`, el.value));
+    if ([...qs.keys()].length) history.replaceState(null, '', `?${qs.toString()}`);
+  };
+  document.querySelectorAll('input[type="range"],select').forEach((el) => {
+    el.addEventListener('input', sync);
+    el.addEventListener('change', sync);
+  });
+})();
+</script>
+</body></html>

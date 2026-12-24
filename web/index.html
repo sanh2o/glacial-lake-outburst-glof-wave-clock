@@ -1,0 +1,43 @@
+<!doctype html><html lang="en"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>GLOF Moraine-Dam Wave Clock</title>
+<meta name="description" content="How many minutes do valley towns get when a Himalayan glacial lake bursts through its moraine wall?">
+<meta property="og:title" content="GLOF Moraine-Dam Wave Clock">
+<meta property="og:image" content="og-card.png">
+<link rel="stylesheet" href="css/site.css">
+</head><body>
+<header class="mast"><div class="in"></div></header>
+<main class="wrap">
+<section class="hero">
+  <div class="kicker">Tier 3 Audit · #341 · Extreme earth & weird hydrology · GlobalFloodBench · IN / NP / BT / PE / CA</div>
+  <h1>How many minutes do valley towns get when a Himalayan glacial lake bursts through its moraine wall?</h1>
+  <p class="thesis" id="thesis">Computing baseline from open parameters...</p>
+</section>
+<div class="kpis" id="kpis"></div>
+<div class="card panel" style="margin:16px 0">
+  <h3>Peak breach discharge (m³/s) vs. lake volume (million m³)</h3>
+  <div id="chart"></div>
+  <p class="small" style="margin:8px 0 0;color:var(--muted)" id="chart-note">Assumes 30 m breach depth over moraine wall; compare against a normal monsoon river peak (~800 m³/s).</p>
+</div>
+<div class="card panel">
+  <div class="sec-h"><h3 style="margin:0">GLOF lake-volume breach classes</h3><a class="small" href="calculator.html">Open interactive lab →</a></div>
+  <div class="tbl"><table id="tbl"></table></div>
+</div>
+</main>
+<footer><div class="in"></div></footer>
+<script type="module">
+import { COL, fmt, svg, text, scale, nice, ticks, hover, clear, renderChrome } from './js/kit.js';
+import { glofPeakM3s, waveArrivalMin } from './js/model.js';
+renderChrome({ brandMain: "Ice Lake Breach Math", brandSub: "Walder\u2013O'Connor Peak Discharge", repo: "https://github.com/sanh2o/glacial-lake-outburst-glof-wave-clock", tabs: [['home','index.html',"Overview"],['calc','calculator.html',"Calculator"],['meth','methods.html',"Methods"]], active: 'home', footerHtml: '<span>Open-data &amp; first-principles audit</span><span>MIT License</span>' });
+const data = await (await fetch('./data/study.json')).json();
+const rows=data.lakes.map(l=>({...l,q:glofPeakM3s(l.vol_m3,l.h_m)}));
+const arr=waveArrivalMin(30,7.5);
+document.getElementById('thesis').innerHTML = `Moraine dams fail fast because loose gravel melts under overtopping: a <strong>25 Mm³ glacial lake (30 m drop)</strong> spikes near <strong>${(rows[2].q/1000).toFixed(1)}k m³/s</strong> — reaching a town <strong>30 km downstream in ~${arr.toFixed(0)} minutes</strong>.`;
+document.getElementById('kpis').innerHTML = `<div class="kpi"><b>${rows[0].q.toFixed(0)} m³/s</b><span>Small (2 Mm³)</span></div><div class="kpi warn"><b>${(rows[2].q/1000).toFixed(1)}k m³/s</b><span>25 Mm³ breach peak</span></div><div class="kpi warn"><b>${(rows[4].q/1000).toFixed(1)}k m³/s</b><span>100 Mm³ breach peak</span></div><div class="kpi warn"><b>${arr.toFixed(0)} min</b><span>30 km warning clock</span></div>`;
+const W=680, H=215, sx=scale(0, rows[4].q*1.15, 225, W-75);
+const g=svg('svg',{viewBox:`0 0 ${W} ${H}`,class:'chart'},document.getElementById('chart'));
+rows.forEach((r,i)=>{const y=14+i*38;text(g,217,y+17,r.label,{'text-anchor':'end','font-size':10.5});const b=svg('rect',{x:225,y:y+2,width:sx(r.q)-225,height:22,rx:3,fill:r.q>5000?COL.terra:COL.ochre},g);text(g,sx(r.q)+6,y+17,`${r.q.toFixed(0)} m³/s`,{class:'lbl'});hover(b,`<b>${r.label}</b><br>Height: ${r.h_m} m · Peak: ${r.q.toFixed(0)} m³/s`);});
+document.getElementById('tbl').innerHTML = `<thead><tr><th>Lake Class</th><th class="num">Volume</th><th class="num">Wall h</th><th class="num">Peak Q (m³/s)</th></tr></thead><tbody>`+rows.map(r=>`<tr><td>${r.label}</td><td class="num">${r.vol_m3/1e6} Mm³</td><td class="num">${r.h_m} m</td><td class="num">${r.q.toFixed(0)}</td></tr>`).join('')+`</tbody>`;
+</script>
+</body></html>
